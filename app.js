@@ -16,7 +16,12 @@ import {
 import { firebaseConfig } from "./firebase-config.js";
 
 // --- Constants ---
-const EXPECTED_CODE = "16794";
+// Salted PBKDF2-SHA-256 verifier (avoids storing the plaintext code in source)
+const CODE_VERIFIER = {
+  salt: "X5uVQ6AeNYXaKinDxSD2ZQ==",
+  hash: "WfTMkamRRYJoCGmqWFrKV3WN7t8eO94DGzyL2ElxZbI=",
+  iterations: 150000
+};
 const STORAGE_KEYS = {
   verified: "ambika_one_time_verified",
   items: "ambika_stored_items",
@@ -345,6 +350,45 @@ togglePasswordBtn.addEventListener("click", () => {
   togglePasswordBtn.setAttribute("aria-label", isHidden ? "Hide code" : "Show code");
 });
 
+function base64ToBytes(b64) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function constantTimeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
+async function verifyCode(entered) {
+  const enc = new TextEncoder();
+  const salt = base64ToBytes(CODE_VERIFIER.salt);
+  const expected = base64ToBytes(CODE_VERIFIER.hash);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(entered),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const derived = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: "PBKDF2", salt, iterations: CODE_VERIFIER.iterations, hash: "SHA-256" },
+      key,
+      256
+    )
+  );
+  return constantTimeEqual(derived, expected);
+}
+
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   loginError.classList.add("hidden");
@@ -357,17 +401,18 @@ loginForm.addEventListener("submit", async (e) => {
     return;
   }
 
-  if (entered !== EXPECTED_CODE) {
-    loginError.textContent = "Incorrect code";
-    loginError.classList.remove("hidden");
-    passcodeInput.focus();
-    return;
-  }
-
   loginSubmitBtn.disabled = true;
   loginSubmitBtn.textContent = "Verifying…";
 
   try {
+    const isValid = await verifyCode(entered);
+    if (!isValid) {
+      loginError.textContent = "Incorrect code";
+      loginError.classList.remove("hidden");
+      passcodeInput.focus();
+      return;
+    }
+
     localStorage.setItem(STORAGE_KEYS.verified, "1");
     passcodeInput.value = "";
     showView("home");
@@ -379,6 +424,10 @@ loginForm.addEventListener("submit", async (e) => {
     } else if (navigator.onLine) {
       showToast("Error: Unable to sign in to Firebase");
     }
+  } catch (err) {
+    console.error("Verification error:", err);
+    loginError.textContent = "Verification failed in this browser.";
+    loginError.classList.remove("hidden");
   } finally {
     loginSubmitBtn.disabled = false;
     loginSubmitBtn.textContent = "Verify";

@@ -12,7 +12,7 @@ This folder (`docs/`) contains a zero-build static PWA version of the Android ap
    - Copy the `appId` (and `apiKey` if different) into [`docs/firebase-config.js`](./firebase-config.js).
 3. **Confirm Anonymous Sign-In is enabled**:
    - Go to **Authentication → Sign-in method → Anonymous** and verify it is enabled (already used by the Android app).
-   - The app prompts once per device for the fixed code (`EXPECTED_CODE` in [`docs/app.js`](./app.js), matching `MainActivity.java`) and remembers verification in `localStorage`.
+   - The app prompts once per device for the fixed code (verified via salted PBKDF2 hash `CODE_VERIFIER` in [`docs/app.js`](./app.js)) and remembers verification in `localStorage`.
 4. **Authorize your GitHub Pages domain**:
    - Go to **Authentication → Settings → Authorized domains → Add domain**.
    - Add `<your-github-username>.github.io` (and `localhost` if testing locally).

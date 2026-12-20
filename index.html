@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ambika Masale</title>
+
+  <!-- PWA & Theme -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#4171F0" />
+  <meta name="description" content="Ambika Masale item rates list with Firebase sync and offline support." />
+
+  <!-- iOS Safari PWA support -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Ambika List" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Loading / Boot state -->
+    <section id="view-loading" class="view active" aria-live="polite">
+      <div class="center-card">
+        <img src="./icons/icon-192.png" alt="Ambika Masale" class="app-logo" />
+        <h1 class="brand-title">Ambika Masale</h1>
+        <p class="muted-text">Checking session…</p>
+      </div>
+    </section>
+
+    <!-- One-Time Code Verification View -->
+    <section id="view-login" class="view" aria-label="One-time verification">
+      <div class="center-card">
+        <img src="./icons/icon-192.png" alt="Ambika Masale" class="app-logo" />
+        <h1 class="brand-title">Ambika Masale</h1>
+        <p class="muted-text">One-time verification</p>
+
+        <form id="login-form" class="card form-card" autocomplete="off">
+          <label class="field-label" for="passcode-input">Please enter the one-time code to continue</label>
+          <div class="password-wrap">
+            <input
+              id="passcode-input"
+              name="passcode"
+              type="password"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              placeholder="Enter one-time code"
+              required
+            />
+            <button type="button" id="toggle-password-btn" class="icon-btn" aria-label="Show code">
+              Show
+            </button>
+          </div>
+
+          <p id="login-error" class="error-text hidden" role="alert"></p>
+
+          <button type="submit" id="login-submit-btn" class="btn btn-primary">
+            Verify
+          </button>
+
+          <p class="hint-text">
+            You only need to enter this code once on this device.
+          </p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Home View (MainActivity) -->
+    <section id="view-home" class="view" aria-label="Home">
+      <header class="top-bar">
+        <div class="top-bar-title">
+          <img src="./icons/icon-192.png" alt="" class="mini-logo" />
+          <span>Ambika Masale</span>
+        </div>
+      </header>
+
+      <main class="page-content home-content">
+        <div class="status-card">
+          <div class="status-row">
+            <span id="network-badge" class="badge badge-online">Online</span>
+            <span id="item-count-text" class="muted-text">0 items</span>
+          </div>
+          <div class="status-row">
+            <span id="last-sync-text" class="muted-text small-text">Not synced yet</span>
+            <button type="button" id="sync-now-btn" class="btn-chip">Sync Now</button>
+          </div>
+        </div>
+
+        <div class="home-actions">
+          <button type="button" id="nav-items-btn" class="btn btn-primary btn-lg">
+            Items
+          </button>
+          <button type="button" id="nav-edit-btn" class="btn btn-crimson btn-lg">
+            Edit Items
+          </button>
+        </div>
+
+        <!-- Install banners (shown conditionally) -->
+        <div id="android-install-banner" class="install-banner hidden">
+          <div class="install-text">
+            <strong>Install App</strong>
+            <span>Add Ambika List to your home screen for quick offline access.</span>
+          </div>
+          <button type="button" id="android-install-btn" class="btn btn-primary btn-sm">Install</button>
+        </div>
+
+        <div id="ios-install-banner" class="install-banner hidden">
+          <div class="install-text">
+            <strong>Install on iPhone / iPad</strong>
+            <span>Tap <strong>Share</strong> in Safari, then choose <strong>Add to Home Screen</strong>.</span>
+          </div>
+          <button type="button" id="ios-dismiss-btn" class="icon-btn" aria-label="Dismiss">&times;</button>
+        </div>
+      </main>
+    </section>
+
+    <!-- Items View (items.java) -->
+    <section id="view-items" class="view" aria-label="Samaan List">
+      <header class="top-bar">
+        <button type="button" id="items-back-btn" class="back-btn" aria-label="Back to Home">
+          &larr; Back
+        </button>
+        <h2 class="page-title">Samaan</h2>
+        <button type="button" id="items-sync-btn" class="btn-chip">Sync</button>
+      </header>
+
+      <div class="search-bar-wrap">
+        <div class="search-input-box">
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Search by item or rate..."
+            autocomplete="off"
+            aria-label="Search items"
+          />
+          <button type="button" id="clear-search-btn" class="icon-btn hidden" aria-label="Clear search">&times;</button>
+        </div>
+      </div>
+
+      <main class="page-content list-scroll">
+        <ul id="items-list" class="item-list" aria-live="polite"></ul>
+        <p id="items-empty" class="empty-state hidden">No matching items found.</p>
+      </main>
+    </section>
+
+    <!-- Edit Items View (entry.java) -->
+    <section id="view-edit" class="view" aria-label="Edit Items">
+      <header class="top-bar">
+        <button type="button" id="edit-back-btn" class="back-btn" aria-label="Back to Home">
+          &larr; Back
+        </button>
+        <h2 class="page-title">My Item List</h2>
+        <button type="button" id="edit-clear-btn" class="btn-link">Clear</button>
+      </header>
+
+      <div class="edit-panel">
+        <form id="entry-form" class="entry-form">
+          <input
+            id="item-name-input"
+            type="text"
+            autocapitalize="sentences"
+            placeholder="Enter a new item"
+            aria-label="Item name"
+            required
+          />
+          <input
+            id="item-rate-input"
+            type="number"
+            inputmode="decimal"
+            step="any"
+            min="0"
+            placeholder="Enter item rate (e.g., 9.99)"
+            aria-label="Item rate"
+          />
+          <p id="entry-error" class="error-text hidden" role="alert"></p>
+          <button type="submit" id="add-item-btn" class="btn btn-green">
+            Add / Update Item
+          </button>
+        </form>
+      </div>
+
+      <main class="page-content list-scroll">
+        <ul id="edit-items-list" class="item-list selectable-list"></ul>
+        <p id="edit-empty" class="empty-state hidden">No items yet. Add one above.</p>
+      </main>
+
+      <footer class="bottom-bar">
+        <button type="button" id="delete-item-btn" class="btn btn-danger" disabled>
+          Delete Selected Item
+        </button>
+      </footer>
+    </section>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card">
+      <h3 id="confirm-title" class="modal-title">Delete Item</h3>
+      <p id="confirm-message" class="modal-message"></p>
+      <div class="modal-actions">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-neutral">Cancel</button>
+        <button type="button" id="confirm-ok-btn" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
